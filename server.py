@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""禾月餅舖後端：訂單、物流、網站點擊、QR 掃描、回禮統計。
+"""舊振南後端：訂單、物流、網站點擊、QR 掃描、回禮統計。
 只用 Python 標準函式庫，不需安裝任何套件。  執行：python3 server.py --seed
 """
 import os, sys, re, json, html, hmac, random, sqlite3, secrets, time, smtplib
@@ -24,7 +24,7 @@ PRICES = {"綠豆椪": 45, "鳳梨酥": 40, "蛋黃酥": 50, "抹茶咖啡": 55,
 ORDER_ST = ["待付款", "已付款", "製作中", "已出貨", "已完成", "已取消"]
 SHIP_ST = ["待出貨", "已取貨", "運送中", "配送中", "已送達", "異常"]
 # 寄信設定（都用環境變數；沒設定時只會記錄信件內容，不會真的寄出）
-SHOP = os.environ.get("SHOP_NAME", "禾月餅舖")
+SHOP = os.environ.get("SHOP_NAME", "舊振南餅舖")
 MAIL_FROM = os.environ.get("MAIL_FROM", "")            # 寄件人 Email（Brevo 需先在後台驗證過）
 BREVO_KEY = os.environ.get("BREVO_API_KEY", "")        # 方法一：Brevo（走 HTTPS，Render 免費方案也能用）
 SMTP_HOST = os.environ.get("SMTP_HOST", "")            # 方法二：一般 SMTP（Render 免費方案會被擋）
