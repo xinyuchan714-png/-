@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>舊振南｜管理後台</title>
+<title>禾月餅舖｜管理後台</title>
 <style>
 :root{--bg:#efe7d8;--paper:#f8f2e6;--ink:#2a1f17;--muted:#6b5a4a;--line:#d8cbb5;--gold:#7a5c16;--btn:#2a1d14;--btnt:#e9cf8a;--ok:#1f5a45}
 *{box-sizing:border-box}
@@ -24,11 +24,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 svg{width:100%;height:auto;color:var(--muted)}
 .row{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line);padding:3px 0}
 .tw{overflow-x:auto;background:var(--paper);border:1px solid var(--line)}
-table{border-collapse:collapse;width:100%;min-width:760px}
+table{border-collapse:collapse;width:100%;min-width:1000px}
 th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;font-size:.9rem;vertical-align:top}
 th{background:#e4d8c2;white-space:nowrap}
 select,input[type=text]{font:inherit;padding:3px 6px;border:1px solid var(--line);background:#fff;color:var(--ink);max-width:150px}
 .sv{font:inherit;background:var(--btn);color:var(--btnt);border:0;padding:3px 12px;cursor:pointer}
+.bx{display:grid;gap:3px;min-width:150px;max-width:230px;margin-top:4px}
+.bc{background:#fff;border:1px solid var(--line);padding:2px 5px;font-size:.8rem;line-height:1.35}.bc small{color:var(--muted);margin-right:3px}
 #login{position:fixed;inset:0;background:rgba(42,29,20,.88);display:grid;place-items:center;z-index:9}
 #login[hidden]{display:none}
 #login form{background:var(--paper);padding:24px;width:min(340px,90vw)}
@@ -37,7 +39,7 @@ select,input[type=text]{font:inherit;padding:3px 6px;border:1px solid var(--line
 </style>
 </head>
 <body>
-<header><h1>舊振南｜管理後台</h1><button id="out" type="button">登出</button></header>
+<header><h1>禾月餅舖｜管理後台</h1><button id="out" type="button">登出</button></header>
 <div id="login" hidden><form id="lf"><label for="tk"><b>請輸入管理密碼</b></label><input type="text" id="tk" autocomplete="off"><button class="sv" style="padding:6px 20px">登入</button><p id="le" style="color:#a82f28;margin:6px 0 0"></p></form></div>
 <main>
 <div class="tabs" role="tablist" id="tabs"></div>
@@ -48,14 +50,18 @@ select,input[type=text]{font:inherit;padding:3px 6px;border:1px solid var(--line
 var T=sessionStorage.getItem("tk")||"",cur="sum",$=function(i){return document.getElementById(i)};
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function api(p,o){o=o||{};o.headers={"X-Admin-Token":T,"Content-Type":"application/json"};
-return fetch(p,o).then(function(r){if(r.status===401){$("login").hidden=false;throw new Error("auth")}if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
+return fetch(p,o).then(function(r){if(r.status===401){$("login").hidden=false;throw new Error("auth")}if(!r.ok)return r.text().then(function(t){var m="";try{m=JSON.parse(t).error}catch(x){}throw new Error(m||"HTTP "+r.status)});return r.json()})}
 function toast(t){var m=$("msg");m.textContent=t;m.style.display="block";setTimeout(function(){m.style.display="none"},1600)}
 function money(n){return "NT$ "+Number(n).toLocaleString()}
 function pct(a,b){return b?Math.round(a/b*100)+"%":"0%"}
 function opts(list,v){return list.map(function(x){return '<option'+(x===v?" selected":"")+'>'+esc(x)+'</option>'}).join("")}
-var TABS=[["sum","總覽"],["ord","訂購狀況"],["shp","物流"],["gft","祝福與 QR"],["rep","回禮"]];
+var TABS=[["sum","總覽"],["ord","訂購狀況"],["shp","物流"],["gft","祝福與 QR"],["rep","回禮"],["mail","信件紀錄"]];
 $("tabs").innerHTML=TABS.map(function(t){return '<button type="button" role="tab" data-t="'+t[0]+'">'+t[1]+'</button>'}).join("");
 $("tabs").onclick=function(e){if(e.target.dataset.t){cur=e.target.dataset.t;load()}};
+var COL={"綠豆椪":"#a4bf78","鳳梨酥":"#e0a93a","蛋黃酥":"#c9822e","抹茶咖啡":"#4f7f58","養生龍眼":"#8a5a35"};
+function box(items){var c=items.length===4?2:3;return '<div class="bx" style="grid-template-columns:repeat('+c+',1fr)" aria-label="禮盒排列">'+items.map(function(n,i){return '<div class="bc" style="border-left:6px solid '+(COL[n]||"#999")+'"><small>'+(i+1)+'</small>'+esc(n)+'</div>'}).join("")+'</div>'}
+function confirmMail(id,email){if(!email){email=prompt("這筆訂單沒有 Email，請輸入客人的 Email：");if(!email)return}
+api("/api/admin/orders/"+id+"/confirm",{method:"POST",body:JSON.stringify({email:email})}).then(function(r){toast(r.message);load()}).catch(function(e){toast(e.message)})}
 function bars(d,k,col){var m=Math.max.apply(null,d.map(function(x){return x[k]}).concat(1)),w=300/d.length;
 return '<svg viewBox="0 0 300 92" role="img" aria-label="'+k+' 近 14 天">'+d.map(function(x,i){var h=x[k]/m*68;return '<rect x="'+(i*w+2)+'" y="'+(74-h)+'" width="'+(w-4)+'" height="'+h+'" fill="'+col+'" rx="2"><title>'+x.d+"："+x[k]+'</title></rect>'}).join("")+
 '<text x="0" y="89" font-size="9" fill="currentColor">'+d[0].d.slice(5)+'</text><text x="300" y="89" font-size="9" text-anchor="end" fill="currentColor">'+d[d.length-1].d.slice(5)+'</text></svg>'}
@@ -75,15 +81,16 @@ return '<div class="kpis">'+
 '<div class="card"><h3>新訂單（近 14 天）</h3>'+bars(s.daily,"orders","#a82f28")+'</div></div><br>'+
 '<div class="cols"><div class="card"><h3>最常被點擊</h3>'+list(tc)+'</div><div class="card"><h3>訂單狀態</h3>'+list(s.order_status)+'</div><div class="card"><h3>物流狀態</h3>'+list(s.ship_status)+'</div></div>'})},
 ord:function(){return api("/api/admin/orders").then(function(d){
-return table(["訂單編號","時間","訂購人","收件人","內容","金額","訂單狀態","物流"],d.rows.map(function(o){
-var cnt={};o.items.forEach(function(i){cnt[i]=(cnt[i]||0)+1});
-return '<tr><td>'+esc(o.order_no)+'</td><td>'+esc(o.created_at.slice(5,16))+'</td><td>'+esc(o.customer_name)+'<br><small>'+esc(o.phone)+'</small></td><td>'+esc(o.recipient_name)+'<br><small>'+esc(o.address)+'</small></td><td>'+o.box_size+' 入：'+Object.keys(cnt).map(function(k){return esc(k)+"×"+cnt[k]}).join("、")+'</td><td>'+money(o.total)+'</td><td><select data-o="'+o.id+'" aria-label="訂單狀態">'+opts(d.statuses,o.status)+'</select></td><td>'+esc(o.ship_status)+'</td></tr>'}))})},
+return table(["訂單編號","時間","訂購人","收件人","禮盒排列","金額","訂單狀態","物流","確認信"],d.rows.map(function(o){
+return '<tr><td>'+esc(o.order_no)+'</td><td>'+esc(o.created_at.slice(5,16))+'</td><td>'+esc(o.customer_name)+'<br><small>'+esc(o.phone)+'</small><br><small>'+esc(o.email||"（無 Email）")+'</small></td><td>'+esc(o.recipient_name)+'<br><small>'+esc(o.address)+'</small></td><td>'+o.box_size+' 入'+box(o.items)+'</td><td>'+money(o.total)+'</td><td><select data-o="'+o.id+'" aria-label="訂單狀態">'+opts(d.statuses,o.status)+'</select></td><td>'+esc(o.ship_status)+'</td><td>'+(o.confirmed_at?'<small>已寄 '+esc(o.confirmed_at.slice(5,16))+'</small><br>':"")+'<button class="sv" type="button" data-m="'+o.id+'" data-e="'+esc(o.email||"")+'">'+(o.confirmed_at?"再寄一次":"確認並寄信")+'</button></td></tr>'}))})},
 shp:function(){return api("/api/admin/shipments").then(function(d){
 return table(["訂單","收件資訊","物流狀態","物流商","物流單號","更新時間",""],d.rows.map(function(s){
 return '<tr><td>'+esc(s.order_no)+'</td><td>'+esc(s.recipient_name)+' '+esc(s.recipient_phone)+'<br><small>'+esc(s.address)+'</small></td><td><select id="s'+s.id+'" aria-label="物流狀態">'+opts(d.statuses,s.status)+'</select></td><td><input type="text" id="c'+s.id+'" value="'+esc(s.carrier)+'" list="cars" aria-label="物流商"></td><td><input type="text" id="t'+s.id+'" value="'+esc(s.tracking_no)+'" aria-label="物流單號"></td><td>'+esc(s.updated_at.slice(5,16))+'</td><td><button class="sv" type="button" data-s="'+s.id+'">儲存</button></td></tr>'}))+'<datalist id="cars"><option>黑貓宅急便<option>新竹物流<option>統一速達<option>郵局<option>門市自取</datalist>'})},
 gft:function(){return api("/api/admin/gifts").then(function(r){
 return table(["祝福代碼","訂單","送禮人","祝福","QR 掃描數","回覆數","祝福頁網址"],r.map(function(g){
 return '<tr><td>'+esc(g.code)+'</td><td>'+esc(g.order_no)+'</td><td>'+esc(g.sender_name)+'</td><td>'+esc(g.message)+'</td><td>'+g.scans+'</td><td>'+g.replies+'</td><td><small>'+esc(location.origin+"/g/"+g.code)+'</small></td></tr>'}))})},
+mail:function(){return api("/api/admin/mails").then(function(r){
+return table(["時間","收件人","主旨","結果","內容"],r.map(function(x){return '<tr><td>'+esc(x.ts.slice(5,16))+'</td><td>'+esc(x.to_email)+'</td><td>'+esc(x.subject)+'</td><td>'+(x.ok?"已寄出":"未寄出："+esc(x.error))+'</td><td><details><summary>查看</summary><pre style="white-space:pre-wrap;margin:4px 0;font:inherit">'+esc(x.body)+'</pre></details></td></tr>'}))})},
 rep:function(){return api("/api/admin/replies").then(function(r){
 return table(["時間","祝福代碼","回覆人","回覆內容","想回送禮物"],r.map(function(x){
 return '<tr><td>'+esc(x.ts.slice(5,16))+'</td><td>'+esc(x.gift_code)+'</td><td>'+esc(x.name)+'</td><td>'+esc(x.message)+'</td><td>'+(x.return_gift?"是":"否")+'</td></tr>'}))})}};
@@ -91,7 +98,7 @@ function load(){Array.prototype.forEach.call($("tabs").children,function(b){b.se
 if(!T){$("login").hidden=false;return}
 R[cur]().then(function(h){$("view").innerHTML=h}).catch(function(e){if(e.message!=="auth")$("view").innerHTML='<p>讀取失敗：'+esc(e.message)+'</p>'})}
 $("view").addEventListener("change",function(e){var o=e.target.dataset.o;if(o)api("/api/admin/orders/"+o,{method:"PATCH",body:JSON.stringify({status:e.target.value})}).then(function(){toast("訂單狀態已更新")})});
-$("view").addEventListener("click",function(e){var s=e.target.dataset.s;if(!s)return;
+$("view").addEventListener("click",function(e){var m=e.target.dataset.m;if(m){confirmMail(m,e.target.dataset.e);return}var s=e.target.dataset.s;if(!s)return;
 api("/api/admin/shipments/"+s,{method:"PATCH",body:JSON.stringify({status:$("s"+s).value,carrier:$("c"+s).value,tracking_no:$("t"+s).value})}).then(function(){toast("物流資料已儲存")})});
 $("lf").onsubmit=function(e){e.preventDefault();T=$("tk").value.trim();sessionStorage.setItem("tk",T);
 api("/api/admin/summary").then(function(){$("login").hidden=true;$("le").textContent="";load()}).catch(function(e){$("le").textContent=e.message==="auth"?"密碼不正確":"連不到後端（請確認網址是 http://127.0.0.1:8000/admin，且黑色視窗還開著）"})};

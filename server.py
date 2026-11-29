@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""舊振南後端：訂單、物流、網站點擊、QR 掃描、回禮統計。
+"""禾月餅舖後端：訂單、物流、網站點擊、QR 掃描、回禮統計。
 只用 Python 標準函式庫，不需安裝任何套件。  執行：python3 server.py --seed
 """
-import os, sys, re, json, html, hmac, random, sqlite3, secrets
+import os, sys, re, json, html, hmac, random, sqlite3, secrets, time, smtplib
+import urllib.request, urllib.error
+from email.message import EmailMessage
+from email.utils import formataddr
 from datetime import datetime, timedelta
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
@@ -20,6 +23,16 @@ PORT = int(os.environ.get("PORT", "8000"))
 PRICES = {"綠豆椪": 45, "鳳梨酥": 40, "蛋黃酥": 50, "抹茶咖啡": 55, "養生龍眼": 55}  # 與前端一致，價格以後端為準
 ORDER_ST = ["待付款", "已付款", "製作中", "已出貨", "已完成", "已取消"]
 SHIP_ST = ["待出貨", "已取貨", "運送中", "配送中", "已送達", "異常"]
+# 寄信設定（都用環境變數；沒設定時只會記錄信件內容，不會真的寄出）
+SHOP = os.environ.get("SHOP_NAME", "禾月餅舖")
+MAIL_FROM = os.environ.get("MAIL_FROM", "")            # 寄件人 Email（Brevo 需先在後台驗證過）
+BREVO_KEY = os.environ.get("BREVO_API_KEY", "")        # 方法一：Brevo（走 HTTPS，Render 免費方案也能用）
+SMTP_HOST = os.environ.get("SMTP_HOST", "")            # 方法二：一般 SMTP（Render 免費方案會被擋）
+SMTP_PORT = int(os.environ.get("SMTP_PORT", "587"))
+SMTP_USER = os.environ.get("SMTP_USER", "")
+SMTP_PASS = os.environ.get("SMTP_PASS", "")
+PUBLIC_URL = os.environ.get("PUBLIC_URL", "").rstrip("/")  # 網站網址，用在信裡的追蹤連結；不填會自動判斷
+EMAIL_RE = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS orders(id INTEGER PRIMARY KEY, order_no TEXT UNIQUE, customer_name TEXT, phone TEXT, email TEXT,
@@ -31,6 +44,7 @@ CREATE TABLE IF NOT EXISTS gifts(id INTEGER PRIMARY KEY, code TEXT UNIQUE, order
  message TEXT, glyph TEXT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY, type TEXT, path TEXT, target TEXT, gift_code TEXT, session TEXT, ts TEXT);
 CREATE TABLE IF NOT EXISTS replies(id INTEGER PRIMARY KEY, gift_code TEXT, name TEXT, message TEXT, return_gift INTEGER, ts TEXT);
+CREATE TABLE IF NOT EXISTS mail_log(id INTEGER PRIMARY KEY, order_id INTEGER, to_email TEXT, subject TEXT, body TEXT, ok INTEGER, error TEXT, ts TEXT);
 CREATE INDEX IF NOT EXISTS ix_ev ON events(type, ts);
 CREATE INDEX IF NOT EXISTS ix_ev_gift ON events(gift_code);
 """
@@ -42,7 +56,10 @@ def rows(c, sql, a=()): return [dict(r) for r in c.execute(sql, a).fetchall()]
 def one(c, sql, a=()):
     r = c.execute(sql, a).fetchone(); return dict(r) if r else None
 def init():
-    c = db(); c.execute("PRAGMA journal_mode=WAL"); c.executescript(SCHEMA); c.commit(); c.close()
+    c = db(); c.execute("PRAGMA journal_mode=WAL"); c.executescript(SCHEMA)
+    if "confirmed_at" not in [r[1] for r in c.execute("PRAGMA table_info(orders)")]:  # 舊資料庫自動補欄位
+        c.execute("ALTER TABLE orders ADD COLUMN confirmed_at TEXT")
+    c.commit(); c.close()
 
 # ---------- 業務邏輯 ----------
 def clean(v, n): return str(v or "").strip()[:n]
@@ -108,6 +125,93 @@ button{margin-top:14px;font:inherit;font-weight:700;background:#2a1d14;color:#e9
 <script>document.getElementById("f").onsubmit=function(e){e.preventDefault();fetch("/api/gifts/{{CODE}}/reply",{method:"POST",body:JSON.stringify({name:n.value,message:t.value,return_gift:r.checked})})
 .then(function(x){document.getElementById("ok").textContent=x.ok?"已送出，謝謝您！":"送出失敗，請稍後再試"})}</script></body></html>"""
 
+# ---------- 寄信 / 訂單查詢 ----------
+_hits = {}
+def rate_ok(ip, limit=20, window=600):
+    t = time.time()
+    if len(_hits) > 5000: _hits.clear()
+    lst = [x for x in _hits.get(ip, []) if t - x < window]
+    if len(lst) >= limit: _hits[ip] = lst; return False
+    lst.append(t); _hits[ip] = lst; return True
+
+def mail_configured(): return bool(MAIL_FROM and (BREVO_KEY or SMTP_HOST))
+
+def send_mail(to, subject, body):
+    if not mail_configured(): return False, "尚未設定寄信服務，信件內容已存到「信件紀錄」，但沒有真的寄出（設定方式請看 README）"
+    try:
+        if BREVO_KEY:
+            payload = {"sender": {"name": SHOP, "email": MAIL_FROM}, "to": [{"email": to}], "subject": subject, "textContent": body}
+            req = urllib.request.Request("https://api.brevo.com/v3/smtp/email", data=json.dumps(payload).encode("utf-8"),
+                headers={"api-key": BREVO_KEY, "Content-Type": "application/json", "accept": "application/json"})
+            urllib.request.urlopen(req, timeout=15).read(); return True, "ok"
+        msg = EmailMessage(); msg["Subject"] = subject; msg["From"] = formataddr((SHOP, MAIL_FROM), charset="utf-8"); msg["To"] = to
+        msg.set_content(body)
+        s = smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, timeout=15) if SMTP_PORT == 465 else smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=15)
+        with s:
+            if SMTP_PORT != 465: s.starttls()
+            if SMTP_USER: s.login(SMTP_USER, SMTP_PASS)
+            s.send_message(msg)
+        return True, "ok"
+    except urllib.error.HTTPError as e: return False, "寄信失敗（HTTP %d）：%s" % (e.code, e.read().decode("utf-8", "ignore")[:150])
+    except Exception as e: return False, "寄信失敗：%s" % (str(e)[:150] or type(e).__name__)
+
+def confirm_mail(o, base):
+    items = json.loads(o["items"])
+    lines = "\n".join("  第 %d 格：%s" % (i + 1, n) for i, n in enumerate(items))
+    text = ("%s 您好，\n\n感謝您的訂購！我們已確認收到您的訂單，並為您訂好了。\n\n訂單編號：%s\n禮盒規格：%d 入\n排列內容：\n%s\n合計：NT$ %d\n收件人：%s\n\n"
+            "您可以隨時用訂單編號與訂購時留的電話，查詢出貨進度：\n%s/track?no=%s\n\n%s 敬上\n") % (
+            o["customer_name"], o["order_no"], o["box_size"], lines, o["total"], o["recipient_name"], base, o["order_no"], SHOP)
+    return "【%s】訂單 %s 已確認" % (SHOP, o["order_no"]), text
+
+def order_status(c, no, phone):
+    digits = re.sub(r"\D", "", phone)
+    o = one(c, "SELECT * FROM orders WHERE order_no=?", (no.strip().upper(),))
+    if not o or len(digits) < 8 or digits not in (re.sub(r"\D", "", o["phone"] or ""), re.sub(r"\D", "", o["recipient_phone"] or "")): return None
+    sh = one(c, "SELECT * FROM shipments WHERE order_id=?", (o["id"],))
+    ev = rows(c, "SELECT status,note,ts FROM shipment_events WHERE shipment_id=? ORDER BY id", (sh["id"],)) if sh else []
+    tl = [{"ts": o["created_at"], "text": "訂單成立"}]
+    if o.get("confirmed_at"): tl.append({"ts": o["confirmed_at"], "text": "訂單已確認，確認信已寄出"})
+    tl += [{"ts": e["ts"], "text": e["status"] + ("：" + e["note"] if e["note"] else "")} for e in ev]
+    tl.sort(key=lambda x: x["ts"])
+    rn = o["recipient_name"] or ""
+    return {"order_no": o["order_no"], "status": o["status"], "total": o["total"], "items": json.loads(o["items"]),
+            "recipient": rn[:1] + "○" * (len(rn) - 1), "created_at": o["created_at"], "timeline": tl, "ship_steps": SHIP_ST[:5],
+            "shipment": {"status": sh["status"], "carrier": sh["carrier"], "tracking_no": sh["tracking_no"], "updated_at": sh["updated_at"]} if sh else None}
+
+TRACK_PAGE = """<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>訂單查詢</title><style>
+body{margin:0;background:#efe7d8;color:#2a1f17;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.8;padding:20px}
+main{max-width:560px;margin:0 auto;background:#f8f2e6;border:1px solid #d8cbb5;padding:24px 20px}
+h1{font:700 1.4rem serif;letter-spacing:.1em;margin:0 0 10px}h2{font-size:1.15rem;margin:18px 0 4px}h3{font-size:1rem;margin:16px 0 4px}
+label{display:block;margin-top:10px;font-weight:500}input{width:100%;font:inherit;padding:8px;border:1.5px solid #d8cbb5;background:#fff;color:#2a1f17;box-sizing:border-box}
+button{margin-top:14px;font:inherit;font-weight:700;background:#2a1d14;color:#e9cf8a;border:0;padding:10px 24px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #c9a24f;outline-offset:2px}
+.steps{list-style:none;display:flex;padding:0;margin:10px 0;gap:4px}.steps li{flex:1;text-align:center;font-size:.8rem;padding:6px 2px;background:#e4d8c2;color:#6b5a4a}.steps li.on{background:#1f5a45;color:#fff;font-weight:700}
+.bx{display:grid;gap:4px}.bc{background:#fff;border:1px solid #d8cbb5;padding:3px 8px;font-size:.9rem}
+.tl{padding-left:1.2em}.warn{color:#a82f28;font-weight:700}#res{margin-top:6px}
+</style></head><body><main><h1>訂單查詢</h1><p>請輸入訂單編號與訂購（或收件）時留的電話。</p>
+<form id="f"><label for="no">訂單編號</label><input id="no" maxlength="30" required autocomplete="off"><label for="ph">電話</label><input id="ph" maxlength="20" inputmode="tel" required><button>查詢</button></form>
+<div id="res" role="status" aria-live="polite"></div></main>
+<script>
+var $=function(i){return document.getElementById(i)},COL={"綠豆椪":"#a4bf78","鳳梨酥":"#e0a93a","蛋黃酥":"#c9822e","抹茶咖啡":"#4f7f58","養生龍眼":"#8a5a35"};
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+var q=new URLSearchParams(location.search);if(q.get("no"))$("no").value=q.get("no");
+$("f").onsubmit=function(e){e.preventDefault();$("res").textContent="查詢中…";
+fetch("/api/order-status",{method:"POST",body:JSON.stringify({order_no:$("no").value,phone:$("ph").value})})
+.then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j}})})
+.then(function(x){if(!x.ok){$("res").textContent=x.j.error||"查詢失敗";return}show(x.j)})
+.catch(function(){$("res").textContent="目前無法連線，請稍後再試"})};
+function show(d){var r=$("res");r.textContent="";r.appendChild(el("h2","","訂單 "+d.order_no));
+r.appendChild(el("p","","訂單狀態：「"+d.status+"」　金額 NT$ "+d.total+"　收件人 "+d.recipient));
+var sh=d.shipment;if(sh){var idx=d.ship_steps.indexOf(sh.status),ol=el("ol","steps");
+d.ship_steps.forEach(function(s,i){ol.appendChild(el("li",i<=idx?"on":"",s))});r.appendChild(ol);
+if(sh.status==="異常")r.appendChild(el("p","warn","物流狀態異常，請與我們聯絡。"));
+if(sh.carrier||sh.tracking_no)r.appendChild(el("p","","物流商："+(sh.carrier||"—")+"　單號："+(sh.tracking_no||"—")))}
+r.appendChild(el("h3","","禮盒排列"));var g=el("div","bx");g.style.gridTemplateColumns="repeat("+(d.items.length===4?2:3)+",1fr)";
+d.items.forEach(function(n,i){var c=el("div","bc",(i+1)+". "+n);c.style.borderLeft="6px solid "+(COL[n]||"#999");g.appendChild(c)});r.appendChild(g);
+r.appendChild(el("h3","","處理紀錄"));var ul=el("ul","tl");d.timeline.forEach(function(t){ul.appendChild(el("li","",t.ts.slice(0,16)+"　"+t.text))});r.appendChild(ul)}
+</script></body></html>"""
+
 # ---------- HTTP ----------
 class H(BaseHTTPRequestHandler):
     server_version = "Heyue/1.0"
@@ -128,6 +232,8 @@ class H(BaseHTTPRequestHandler):
         d = json.loads(self.rfile.read(n).decode("utf-8") or "{}") if n else {}
         if not isinstance(d, dict): raise ValueError("格式錯誤")
         return d
+    def base_url(self):
+        return PUBLIC_URL or ("%s://%s" % (self.headers.get("X-Forwarded-Proto", "http").split(",")[0].strip(), self.headers.get("Host", "localhost")))
     def is_admin(self):
         return hmac.compare_digest(self.headers.get("X-Admin-Token", "").strip().encode("utf-8"), TOKEN.encode("utf-8"))
     def file(self, name, ctype, cors=False):
@@ -142,6 +248,7 @@ class H(BaseHTTPRequestHandler):
             if m == "GET":
                 if p in ("/", "/index.html"): return self.file("index.html", "text/html; charset=utf-8")
                 if p == "/admin": return self.file("admin.html", "text/html; charset=utf-8")
+                if p == "/track": return self.out(200, TRACK_PAGE, "text/html; charset=utf-8")
                 if p == "/tracker.js": return self.file("tracker.js", "application/javascript; charset=utf-8", True)
                 g = re.fullmatch(r"/g/([A-Za-z0-9]{6,16})", p)
                 if g: return self.gift_page(g.group(1))
@@ -155,6 +262,14 @@ class H(BaseHTTPRequestHandler):
                     c = db()
                     with c: c.execute("INSERT INTO events(type,path,target,session,ts) VALUES(?,?,?,?,?)", (t, clean(d.get("path"), 120), clean(d.get("target"), 40), clean(d.get("session"), 40), now()))
                     c.close(); return self.out(204, b"", cors=True)
+                if p == "/api/order-status":
+                    ip = self.headers.get("X-Forwarded-For", "").split(",")[-1].strip() or self.client_address[0]
+                    if not rate_ok(ip): return self.out(429, {"error": "查詢次數過多，請 10 分鐘後再試"}, cors=True)
+                    d = self.body(); c = db()
+                    try: r = order_status(c, clean(d.get("order_no"), 30), clean(d.get("phone"), 20))
+                    finally: c.close()
+                    if not r: return self.out(404, {"error": "查無此訂單，請確認訂單編號與電話是否正確"}, cors=True)
+                    return self.out(200, r, cors=True)
                 if p == "/api/orders":
                     c = db()
                     with c: no, code, total = create_order(c, self.body())
@@ -195,6 +310,8 @@ class H(BaseHTTPRequestHandler):
                     return self.out(200, {"rows": rows(c, "SELECT s.*, o.order_no, o.recipient_name, o.recipient_phone, o.address FROM shipments s JOIN orders o ON o.id=s.order_id ORDER BY s.updated_at DESC LIMIT 200"), "statuses": SHIP_ST})
                 if p == "/api/admin/gifts":
                     return self.out(200, rows(c, "SELECT g.code,g.sender_name,g.message,g.created_at,o.order_no,(SELECT COUNT(*) FROM events e WHERE e.type='qr_scan' AND e.gift_code=g.code) scans,(SELECT COUNT(*) FROM replies r WHERE r.gift_code=g.code) replies FROM gifts g JOIN orders o ON o.id=g.order_id ORDER BY g.id DESC LIMIT 200"))
+                if p == "/api/admin/mails":
+                    return self.out(200, rows(c, "SELECT * FROM mail_log ORDER BY id DESC LIMIT 100"))
                 if p == "/api/admin/replies":
                     return self.out(200, rows(c, "SELECT * FROM replies ORDER BY id DESC LIMIT 200"))
             if m == "PATCH":
@@ -215,6 +332,21 @@ class H(BaseHTTPRequestHandler):
                             nxt = {"已取貨": "已出貨", "運送中": "已出貨", "已送達": "已完成"}.get(st)  # 物流進度同步到訂單狀態
                             if nxt: c.execute("UPDATE orders SET status=? WHERE id=? AND status!='已取消'", (nxt, s["order_id"]))
                     return self.out(200, {"ok": True})
+            if m == "POST":
+                mc = re.fullmatch(r"/api/admin/orders/(\d+)/confirm", p)
+                if mc:
+                    d = self.body(); o = one(c, "SELECT * FROM orders WHERE id=?", (mc.group(1),))
+                    if not o: return self.out(404, {"error": "not found"})
+                    em = clean(d.get("email"), 80) or (o["email"] or "")
+                    if not EMAIL_RE.fullmatch(em): raise ValueError("Email 格式不正確")
+                    if em != o["email"]:
+                        with c: c.execute("UPDATE orders SET email=? WHERE id=?", (em, o["id"]))
+                    subject, text = confirm_mail(o, self.base_url())
+                    ok, msg = send_mail(em, subject, text)
+                    with c:
+                        c.execute("INSERT INTO mail_log(order_id,to_email,subject,body,ok,error,ts) VALUES(?,?,?,?,?,?,?)", (o["id"], em, subject, text, 1 if ok else 0, "" if ok else msg, now()))
+                        if ok: c.execute("UPDATE orders SET confirmed_at=? WHERE id=?", (now(), o["id"]))
+                    return self.out(200, {"ok": True, "sent": ok, "message": ("確認信已寄給 " + em) if ok else msg})
             self.out(404, {"error": "not found"})
         finally: c.close()
     def do_GET(self): self.route("GET")
