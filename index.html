@@ -119,12 +119,50 @@ footer .seal{margin-bottom:12px}
 .gph b{font-family:var(--serif);font-size:1.2rem}
 .gph .btn{display:inline-block;text-decoration:none}
 .map-link{display:inline-block;margin:-2px 0 12px 4px;color:var(--gold);font-weight:500;text-underline-offset:3px}
+
+/* member & orders */
+.tools{display:flex;align-items:flex-start;gap:16px}
+.userbtn{font:inherit;font-size:.9rem;letter-spacing:.08em;color:var(--ink);background:transparent;border:1.5px solid var(--ink);border-radius:999px;padding:3px 14px;cursor:pointer;max-width:11em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+.userbtn:hover{border-color:var(--gold);color:var(--gold)}
+input[type=email],input[type=password],input[type=tel]{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:4px;padding:8px 10px}
+#auth{display:flex;overflow:auto}
+#auth[hidden]{display:none}
+.acard{margin:auto;width:100%;max-width:420px}
+.tabs{margin-bottom:14px}
+.tabs button{flex:1}
+.amsg{min-height:1.7em;margin-top:8px;color:var(--seal);font-weight:500}
+.obar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.btn.sm{padding:5px 16px;font-size:.9rem}
+.ocard{background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:20px;margin-bottom:16px}
+.ohead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-family:var(--serif);font-size:1.1rem}
+.odl{display:grid;grid-template-columns:6em 1fr;gap:4px 12px;margin:10px 0}
+.odl dt{color:var(--muted)}
+.odl dd{margin:0;word-break:break-word}
+.tl{list-style:none;margin:18px 0 6px;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;text-align:center}
+.tl li{position:relative;padding-top:26px;font-size:.9rem;color:var(--muted)}
+.tl li::before{content:"";position:absolute;top:8px;left:50%;right:-50%;height:3px;background:var(--line)}
+.tl li:last-child::before{display:none}
+.tl li::after{content:"";position:absolute;top:1px;left:50%;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--bg);border:3px solid var(--line)}
+.tl li.done,.tl li.now{color:var(--ink)}
+.tl li.done::before{background:var(--gold)}
+.tl li.done::after{background:var(--gold);border-color:var(--gold)}
+.tl li.now{font-weight:700}
+.tl li.now::after{background:var(--seal);border-color:var(--seal);box-shadow:0 0 0 4px rgba(168,47,40,.2)}
+.tl small{display:block;font-weight:400;font-size:.78rem;color:var(--muted)}
+#toast a{color:var(--seal)}
+@media (max-width:760px){
+.tl{grid-template-columns:1fr;text-align:left}
+.tl li{padding:0 0 20px 32px}
+.tl li::before{left:7px;right:auto;top:14px;bottom:-4px;width:3px;height:auto}
+.tl li::after{left:0;top:1px;margin-left:0}
+.odl{grid-template-columns:5em 1fr}
+}
 </style>
 </head>
 <body>
 <header class="top" id="top">
 <a class="seal" href="#hero" aria-label="舊振南餅舖 首頁"><b>舊振南餅舖</b><small>HEYUE PASTRY</small></a>
-<button class="menubtn" id="mb" type="button" aria-expanded="false" aria-controls="ov"><i></i><i></i><i></i>MENU</button>
+<div class="tools"><button class="userbtn" id="ub" type="button">登入／註冊</button><button class="menubtn" id="mb" type="button" aria-expanded="false" aria-controls="ov"><i></i><i></i><i></i>MENU</button></div>
 </header>
 <div class="overlay" id="ov" hidden role="dialog" aria-modal="true" aria-label="選單">
 <button class="close" id="cl" type="button" aria-label="關閉選單">×</button>
@@ -133,7 +171,24 @@ footer .seal{margin-bottom:12px}
 <li><a href="#diy">DIY 禮盒<small>CUSTOM BOX</small></a></li>
 <li><a href="#gift">專屬心意<small>PERSONAL GIFT</small></a></li>
 <li><a href="#stores">門市限定<small>LOCAL FLAVORS</small></a></li>
+<li><a href="#orders">我的訂單<small>MY ORDERS</small></a></li>
 </ul>
+</div>
+<div class="overlay" id="auth" hidden role="dialog" aria-modal="true" aria-labelledby="atitle">
+<button class="close" id="acl" type="button" aria-label="關閉">×</button>
+<div class="card acard">
+<h2 id="atitle" style="font-family:var(--serif);letter-spacing:.15em;margin:0 0 12px;font-size:1.4rem">會員登入</h2>
+<div class="sizes tabs" role="group" aria-label="登入或註冊"><button type="button" id="tlogin" aria-pressed="true">登入</button><button type="button" id="treg" aria-pressed="false">註冊新帳號</button></div>
+<form id="aform" novalidate>
+<div class="field regonly" hidden><label class="l" for="an">姓名</label><input type="text" id="an" maxlength="30" autocomplete="name"></div>
+<div class="field regonly" hidden><label class="l" for="ap">手機（選填）</label><input type="tel" id="ap" maxlength="20" inputmode="tel" autocomplete="tel"></div>
+<div class="field"><label class="l" for="ae">Email</label><input type="email" id="ae" maxlength="80" autocomplete="email"></div>
+<div class="field"><label class="l" for="apw">密碼</label><input type="password" id="apw" maxlength="64" autocomplete="current-password"></div>
+<p class="note" id="ahint"></p>
+<div class="total"><button class="btn" id="asub" type="submit">登入</button></div>
+<div class="amsg" id="amsg" role="alert"></div>
+</form>
+</div>
 </div>
 <a class="shop" href="#diy"><small>SHOPPING</small>線上<br>購物</a>
 
@@ -200,6 +255,11 @@ footer .seal{margin-bottom:12px}
 <ul class="shops" id="shops"></ul>
 </div></div>
 </section>
+<section id="orders"><div class="wrap">
+<div class="head"><div class="en">MY ORDERS</div><h2>我的訂單</h2><p>登入會員後，可以隨時查看訂購內容與配送進度。</p></div>
+<div id="obox"></div>
+<p class="note" id="demonote" style="text-align:center"></p>
+</div></section>
 </main>
 <footer>
 <a class="seal" href="#hero"><b>舊振南</b><small>HEYUE PASTRY</small></a>
@@ -233,19 +293,135 @@ $("sum").textContent=n?Object.keys(cnt).map(function(k){return P[k].n+" × "+cnt
 $("price").textContent="NT$ "+t;$("toast").textContent=""}
 $("rand").onclick=function(){cells=[];for(var i=0;i<size;i++)cells[i]=Math.floor(Math.random()*P.length);draw()};
 var API_BASE="";  /* 前端與後端放在不同網址時，填後端網址，例如 "https://xxx.onrender.com" */
+var DEMO=true;   /* true＝示範模式（帳號與訂單存在本機瀏覽器）；接上後端後改成 false */
 function say(t){$("toast").textContent=t}
+function sayOrder(t){var T=$("toast");T.textContent=t+" ";var a=el("a","","查看訂單進度 →");a.href="#orders";T.appendChild(a)}
+
+/* ===== 會員與訂單 ===== */
+var STAGES=["訂單成立","製作中","已出貨","配送中","已送達"];
+var mem={};
+var st={
+ get:function(k,d){try{var v=localStorage.getItem(k);if(v!==null)return JSON.parse(v)}catch(e){}return k in mem?mem[k]:d},
+ set:function(k,v){mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+function rnd(n){var a=new Uint8Array(n);crypto.getRandomValues(a);return Array.prototype.map.call(a,function(x){return("0"+x.toString(16)).slice(-2)}).join("")}
+function pbkdf(pw,salt){
+ if(!window.crypto||!crypto.subtle)return Promise.reject(new Error("此瀏覽器或網址不支援安全加密，請改用 https 網址開啟。"));
+ var enc=new TextEncoder();
+ return crypto.subtle.importKey("raw",enc.encode(pw),"PBKDF2",false,["deriveBits"]).then(function(k){
+  return crypto.subtle.deriveBits({name:"PBKDF2",salt:enc.encode(salt),iterations:100000,hash:"SHA-256"},k,256)}).then(function(b){
+  return Array.prototype.map.call(new Uint8Array(b),function(x){return("0"+x.toString(16)).slice(-2)}).join("")})}
+function api(path,body){
+ var h={"Content-Type":"application/json"},t=st.get("hz_token",null);if(t)h.Authorization="Bearer "+t;
+ return fetch(API_BASE+path,{method:body?"POST":"GET",headers:h,body:body?JSON.stringify(body):undefined}).then(
+  function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||"請稍後再試");return j})},
+  function(){throw new Error("目前無法連線到後端，請確認後端已啟動。")})}
+
+var Auth={
+ user:function(){
+  if(!DEMO)return st.get("hz_user",null);
+  var e=st.get("hz_session",null),u=e&&st.get("hz_users",{})[e];
+  return u?{name:u.name,email:u.email,phone:u.phone}:null},
+ save:function(j){st.set("hz_token",j.token);st.set("hz_user",j.user);return j.user},
+ register:function(o){
+  if(!DEMO)return api("/api/auth/register",o).then(Auth.save);
+  var k=o.email.toLowerCase();
+  if(st.get("hz_users",{})[k])return Promise.reject(new Error("這個 Email 已經註冊過了，請直接登入。"));
+  var salt=rnd(16);
+  return pbkdf(o.password,salt).then(function(h){var us=st.get("hz_users",{});us[k]={name:o.name,email:k,phone:o.phone,salt:salt,hash:h};st.set("hz_users",us);st.set("hz_session",k);return Auth.user()})},
+ login:function(o){
+  if(!DEMO)return api("/api/auth/login",o).then(Auth.save);
+  var k=o.email.toLowerCase(),u=st.get("hz_users",{})[k],bad=new Error("Email 或密碼不正確。");
+  if(!u)return Promise.reject(bad);
+  return pbkdf(o.password,u.salt).then(function(h){if(h!==u.hash)throw bad;st.set("hz_session",k);return Auth.user()})},
+ logout:function(){st.set("hz_session",null);st.set("hz_token",null);st.set("hz_user",null)}
+};
+var Orders={
+ key:function(){var u=Auth.user();return u?"hz_orders_"+u.email:"hz_orders_"},
+ list:function(){return DEMO?Promise.resolve(st.get(Orders.key(),[])):api("/api/orders/mine")},
+ create:function(p){
+  if(!DEMO)return api("/api/orders",p);
+  var total=0;p.items.forEach(function(n){P.forEach(function(x){if(x.n===n)total+=x.p})});
+  var now=Date.now(),no="JZ"+new Date(now).toISOString().slice(0,10).replace(/-/g,"")+Math.floor(1000+Math.random()*9000),gurl="https://example.com/gift/"+rnd(4);
+  var o={order_no:no,created:now,items:p.items,total:total,customer_name:p.customer_name,phone:p.phone,recipient_name:p.recipient_name||p.customer_name,address:p.address,stage:0,times:[now],sender_name:p.sender_name,message:p.message,glyph:p.glyph,gift_url:gurl};
+  var l=st.get(Orders.key(),[]);l.unshift(o);st.set(Orders.key(),l);
+  return Promise.resolve({order_no:no,total:total,gift_url:gurl})},
+ advance:function(no){
+  var l=st.get(Orders.key(),[]);
+  l.forEach(function(o){if(o.order_no===no&&o.stage<4){o.stage++;(o.times=o.times||[])[o.stage]=Date.now();
+   if(o.stage===2){o.carrier="黑貓宅急便";o.tracking_no="TC"+Math.floor(1e9+Math.random()*9e9)}}});
+  st.set(Orders.key(),l)}
+};
+function fmt(t){if(!t)return"";var d=new Date(t);if(isNaN(d))return"";function z(n){return("0"+n).slice(-2)}return d.getFullYear()+"/"+z(d.getMonth()+1)+"/"+z(d.getDate())+" "+z(d.getHours())+":"+z(d.getMinutes())}
+function summ(items){var c={},o=[];items.forEach(function(n){if(!c[n]){c[n]=0;o.push(n)}c[n]++});return o.map(function(n){return n+" × "+c[n]}).join("，")}
+function orderCard(o){
+ var items=o.items||[],s=Math.min(Math.max(o.stage|0,0),4),c=el("article","ocard"),h=el("div","ohead");
+ h.appendChild(el("b","","訂單 "+o.order_no));h.appendChild(el("em","tag",STAGES[s]));c.appendChild(h);
+ c.appendChild(el("p","note","下單時間："+fmt(o.created)));
+ var d=el("dl","odl"),rows=[["訂購內容",summ(items)+"（共 "+items.length+" 格）"],["金額","NT$ "+o.total],["收件人",(o.recipient_name||o.customer_name||"")+(o.phone?"　"+o.phone:"")],["配送地址",o.address||"（未填寫）"]];
+ if(o.carrier)rows.push(["物流",o.carrier+(o.tracking_no?"　單號 "+o.tracking_no:"")]);
+ if(o.message)rows.push(["專屬心意",(o.glyph?"印花「"+o.glyph+"」，":"")+"署名 "+(o.sender_name||"")+"：「"+o.message+"」"]);
+ rows.forEach(function(r){d.appendChild(el("dt","",r[0]));d.appendChild(el("dd","",r[1]))});c.appendChild(d);
+ var tl=el("ol","tl");tl.setAttribute("aria-label","配送進度：目前「"+STAGES[s]+"」");
+ STAGES.forEach(function(n,i){var li=el("li",i<s?"done":i===s?"now":"",n);if(i===s)li.setAttribute("aria-current","step");
+  li.appendChild(el("small","",(o.times&&o.times[i])?fmt(o.times[i]):(i<=s?"":"尚未進行")));tl.appendChild(li)});
+ c.appendChild(tl);
+ if(DEMO&&s<4){var b=el("button","btn ghost sm","（示範）推進到下一階段");b.type="button";b.onclick=function(){Orders.advance(o.order_no);renderOrders()};c.appendChild(b)}
+ return c}
+var rseq=0;
+function renderOrders(){
+ var box=$("obox"),u=Auth.user(),seq=++rseq;box.innerHTML="";
+ $("demonote").textContent=DEMO?"目前為示範模式：帳號與訂單只存放在這台裝置的瀏覽器中，正式上線需串接後端。":"";
+ if(!u){var c=el("div","card");c.style.textAlign="center";c.appendChild(el("p","","請先登入會員，即可查看您的訂單紀錄與配送進度。"));
+  var b=el("button","btn","登入／註冊");b.type="button";b.onclick=function(){openA(true,"login")};c.appendChild(b);box.appendChild(c);return}
+ var bar=el("div","obar");bar.appendChild(el("span","","您好，"+u.name+"（"+u.email+"）"));
+ var lo=el("button","btn ghost sm","登出");lo.type="button";lo.onclick=function(){Auth.logout();refresh()};bar.appendChild(lo);box.appendChild(bar);
+ var ld=el("p","note","讀取訂單中…");box.appendChild(ld);
+ Orders.list().then(function(r){if(seq!==rseq)return;var l=Array.isArray(r)?r:(r.orders||[]);box.removeChild(ld);
+  if(!l.length){var c=el("div","card");c.style.textAlign="center";c.appendChild(el("p","","還沒有訂單，"));var a=el("a","","去組一盒屬於您的禮盒 →");a.href="#diy";c.firstChild.appendChild(a);box.appendChild(c);return}
+  l.forEach(function(o){box.appendChild(orderCard(o))})
+ }).catch(function(e){if(seq===rseq)ld.textContent="無法讀取訂單："+e.message})}
+function refresh(){
+ var u=Auth.user();$("ub").textContent=u?u.name+"・會員":"登入／註冊";
+ if(u){if(!$("cn").value)$("cn").value=u.name;if(!$("cp").value&&u.phone)$("cp").value=u.phone}
+ renderOrders()}
+/* 登入視窗 */
+var amode="login",ao=$("auth");
+function setMode(m){amode=m;var reg=m==="reg";
+ $("tlogin").setAttribute("aria-pressed",String(!reg));$("treg").setAttribute("aria-pressed",String(reg));
+ Array.prototype.forEach.call(document.querySelectorAll(".regonly"),function(x){x.hidden=!reg});
+ $("atitle").textContent=reg?"建立會員帳號":"會員登入";$("asub").textContent=reg?"註冊並登入":"登入";
+ $("apw").autocomplete=reg?"new-password":"current-password";
+ $("ahint").textContent=reg?"密碼至少 8 個字元。":"";$("amsg").textContent=""}
+function openA(o,m){ao.hidden=!o;if(o){setMode(m||"login");($("ae")).focus()}else $("ub").focus()}
+$("ub").onclick=function(){if(Auth.user())location.hash="#orders";else openA(true,"login")};
+$("acl").onclick=function(){openA(false)};
+$("tlogin").onclick=function(){setMode("login")};$("treg").onclick=function(){setMode("reg")};
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!ao.hidden)openA(false)});
+$("aform").onsubmit=function(e){
+ e.preventDefault();var m=$("amsg"),o={email:$("ae").value.trim(),password:$("apw").value};
+ if(!/^\S+@\S+\.\S+$/.test(o.email)){m.textContent="請輸入正確的 Email。";return}
+ if(!o.password){m.textContent="請輸入密碼。";return}
+ if(amode==="reg"){o.name=$("an").value.trim();o.phone=$("ap").value.trim();
+  if(!o.name){m.textContent="請輸入姓名。";return}
+  if(o.password.length<8){m.textContent="密碼至少 8 個字元。";return}}
+ var btn=$("asub");btn.disabled=true;m.textContent="處理中…";
+ (amode==="reg"?Auth.register(o):Auth.login(o)).then(function(){btn.disabled=false;$("apw").value="";openA(false);refresh();say("")})
+ .catch(function(err){btn.disabled=false;m.textContent=err.message||"失敗，請稍後再試。"})};
+
+/* 送出訂單 */
 $("add").onclick=function(){
  var items=cells.slice(0,size).map(function(v){return v==null?null:P[v].n}),btn=$("add");
  var empty=items.filter(function(x){return x===null}).length;
+ if(!Auth.user()){say("請先登入會員，才能送出訂單並追蹤配送進度。");openA(true,"login");return}
  if(empty){say("還有 "+empty+" 格空著，請先排滿再送出訂單。");return}
  if(!$("cn").value.trim()||!$("cp").value.trim()){say("請填寫訂購人姓名與聯絡電話。");return}
  btn.disabled=true;say("送出中…");
- fetch(API_BASE+"/api/orders",{method:"POST",body:JSON.stringify({customer_name:$("cn").value,phone:$("cp").value,recipient_name:$("rn").value,address:$("ad").value,items:items,sender_name:$("from").value,message:$("msg").value,glyph:$("own").value.trim()||gl})})
- .then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j}})})
- .then(function(x){btn.disabled=false;if(!x.ok){say("訂單未成功："+(x.j.error||"請稍後再試"));return}
-  say("訂單已送出！編號 "+x.j.order_no+"，金額 NT$ "+x.j.total+"。");
-  if(x.j.gift_url)showQR((API_BASE||location.origin)+x.j.gift_url)})
- .catch(function(){btn.disabled=false;say("目前無法連線到後端，請確認後端已啟動。")})};
+ Orders.create({customer_name:$("cn").value,phone:$("cp").value,recipient_name:$("rn").value,address:$("ad").value,items:items,sender_name:$("from").value,message:$("msg").value,glyph:$("own").value.trim()||gl})
+ .then(function(x){btn.disabled=false;sayOrder("訂單已送出！編號 "+x.order_no+"，金額 NT$ "+x.total+"。");
+  if(x.gift_url)showQR(x.gift_url.indexOf("http")===0?x.gift_url:(API_BASE||location.origin)+x.gift_url);
+  renderOrders()})
+ .catch(function(e){btn.disabled=false;say("訂單未成功："+e.message)})};
 /* Gift */
 var G=["囍","福","壽","慶","心"],gl="囍";
 G.forEach(function(g){var b=el("button","",g);b.type="button";b.setAttribute("aria-pressed",String(g===gl));b.onclick=function(){gl=g;$("own").value="";upd()};$("pchips").appendChild(b)});
@@ -273,7 +449,7 @@ var ml=el("a","map-link","在 Google 地圖開啟 ↗");ml.href=s.u;ml.target="_
 var cs=S[ss],g=$("gmap"),ph=$("gph");if(cs){$("mapcap").textContent="目前顯示："+cs.n+"｜限定口味："+cs.f;
 if(cs.e){ph.hidden=true;g.hidden=false;if(g.dataset.k!==cs.e){g.dataset.k=cs.e;g.src=cs.e}}
 else{g.hidden=true;ph.hidden=false;$("gname").textContent=cs.n;$("gbtn").href=cs.u}}}
-stores();sizes();pal();draw();
+stores();sizes();pal();draw();refresh();
 </script>
 </body>
 </html>
