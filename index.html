@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>舊振南</title>
+<title>禾月餅舖</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700&display=swap">
 <style>
 :root{--bg:#efe7d8;--paper:#f8f2e6;--ink:#2a1f17;--muted:#6b5a4a;--line:#d8cbb5;--gold:#7a5c16;--seal:#a82f28;--btn:#2a1d14;--btnt:#e9cf8a;--soft:#e4d8c2;
@@ -112,11 +112,18 @@ footer .seal{margin-bottom:12px}
 @media (max-width:760px){.svc,.two,.map,.preview{grid-template-columns:1fr}.hero h1{letter-spacing:.22em}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.top{transition:none}}
 #code{word-break:break-all}
+.gmap{width:100%;height:400px;border:1px solid var(--line);background:var(--soft)}
+@media (max-width:760px){.gmap{height:320px}}
+.gmap[hidden]{display:none}
+.gph{display:grid;place-items:center;text-align:center;padding:20px}
+.gph b{font-family:var(--serif);font-size:1.2rem}
+.gph .btn{display:inline-block;text-decoration:none}
+.map-link{display:inline-block;margin:-2px 0 12px 4px;color:var(--gold);font-weight:500;text-underline-offset:3px}
 </style>
 </head>
 <body>
 <header class="top" id="top">
-<a class="seal" href="#hero" aria-label="舊振南 首頁"><b>舊振南</b><small>HEYUE PASTRY</small></a>
+<a class="seal" href="#hero" aria-label="禾月餅舖 首頁"><b>禾月餅舖</b><small>HEYUE PASTRY</small></a>
 <button class="menubtn" id="mb" type="button" aria-expanded="false" aria-controls="ov"><i></i><i></i><i></i>MENU</button>
 </header>
 <div class="overlay" id="ov" hidden role="dialog" aria-modal="true" aria-label="選單">
@@ -185,20 +192,18 @@ footer .seal{margin-bottom:12px}
 </section>
 
 <section class="band" id="stores"><div class="wrap">
-<div class="head"><div class="en">LOCAL FLAVORS</div><h2>門市限定口味</h2><p>每間門市都有只在當地才吃得到的口味。以下門市為示意資料。</p></div>
+<div class="head"><div class="en">LOCAL FLAVORS</div><h2>門市限定口味</h2><p>每間門市都有只在當地才吃得到的口味。點選門市，地圖會切換到該店位置；也可以用右側連結在 Google 地圖 App 開啟。</p></div>
 <div class="chips" id="fchips" role="group" aria-label="口味篩選" style="margin-bottom:16px;justify-content:center"></div>
 <div class="map">
-<svg class="mapsvg" id="svg" viewBox="0 0 400 320" role="img" aria-label="門市位置示意圖">
-<path d="M0 230 C90 200 150 260 240 225 S360 190 400 215 V320 H0Z" fill="var(--line)" opacity=".6"/>
-<path d="M40 40 L360 80 M60 280 L340 120 M200 10 L180 310" stroke="var(--line)" stroke-width="10" stroke-linecap="round" fill="none"/>
-</svg>
+<div><iframe id="gmap" class="gmap" title="Google 地圖：門市位置" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen hidden></iframe>
+<div class="gmap gph" id="gph"><div><b id="gname"></b><p>點下方按鈕，在 Google 地圖查看位置與導航。</p><a class="btn" id="gbtn" target="_blank" rel="noopener noreferrer" href="#">在 Google 地圖開啟 ↗</a></div></div><p class="note" id="mapcap" aria-live="polite"></p></div>
 <ul class="shops" id="shops"></ul>
 </div></div>
 </section>
 </main>
 <footer>
-<a class="seal" href="#hero"><b>舊振南</b><small>HEYUE PASTRY</small></a>
-<p>© 舊振南（示意網站）。價格、門市與商品資料皆為示範內容。</p>
+<a class="seal" href="#hero"><b>禾月餅舖</b><small>HEYUE PASTRY</small></a>
+<p>© 禾月餅舖（示意網站）。價格、門市與商品資料皆為示範內容。</p>
 </footer>
 <script src="/tracker.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -254,15 +259,20 @@ $("code").textContent=url.indexOf("example.com")>0?"示意用 QR（送出訂單�
 showQR("https://example.com/gift/"+code);
 upd();
 /* Stores */
-var S=[{n:"信義潮流店",d:"鬧區・百貨商圈",f:"抹茶咖啡",x:250,y:110},{n:"大安診所旁門市",d:"中醫診所旁",f:"養生龍眼",x:130,y:170},{n:"西門快閃店",d:"限期快閃",f:"鳳梨酥（海鹽焦糖）",x:90,y:90},{n:"淡水老街店",d:"觀光老街",f:"綠豆椪（桂花）",x:315,y:235}];
+var S=[
+{n:"新光三越 南西店",e:"https://www.google.com/maps/embed?pb=!1m16!1m11!1m3!1d3!2d121.52110409963852!3d25.05230406439567!2m2!1f0!2f90!3m2!1i1024!2i768!4f75!3m3!1m2!1s0x3442a96eb4ff1907%3A0xa15ad1f59d5f1f20!2z6IiK5oyv5Y2X6aSF5bqXLeaWsOWFieS4iei2iuWNl-ilv-W6lw!4v1795954834865",m:"新光南西店",d:"中山區・百貨商圈",f:"綠豆椪（桂花）",x:70,y:115,u:"https://maps.app.goo.gl/T9kWQsowd4mpHodX6"},
+{n:"麗晶精品店",e:"https://www.google.com/maps/embed?pb=!1m16!1m11!1m3!1d3!2d121.52424000032416!3d25.05418736957188!2m2!1f0!2f90!3m2!1i1024!2i768!4f75!3m3!1m2!1s0x3442a9688b221aef%3A0xd68bfe0c5f1f7978!2z6IiK5oyv5Y2X6aSF5bqXIOm6l-aZtueyvuWTgeW6lw!4v1795954854756",m:"麗晶精品店",d:"中山區・飯店精品商場",f:"養生龍眼",x:170,y:55,u:"https://maps.app.goo.gl/zti7XFzJogsj4KCz9"},
+{n:"遠東 SOGO 台北忠孝店",e:"https://www.google.com/maps/embed?pb=!1m16!1m11!1m3!1d3!2d121.54490205659356!3d25.041968902312842!2m2!1f0!2f90!3m2!1i1024!2i768!4f77.63027413665371!3m3!1m2!1s0x3442abda7a2ea811%3A0xa1df43cf215deb06!2z6IiK5oyv5Y2XIOmBoOadsVNPR0_lj7DljJflv6DlrZ3lupc!4v1795954870123",m:"SOGO忠孝",d:"大安區・百貨商圈",f:"鳳梨酥（海鹽焦糖）",x:170,y:200,u:"https://maps.app.goo.gl/tM2de3d1YBjx2xFK7"},
+{n:"新光三越 信義 A8 店",e:"https://www.google.com/maps/embed?pb=!1m16!1m11!1m3!1d3!2d121.56674021849571!3d25.038426709910684!2m2!1f0!2f90!3m2!1i1024!2i768!4f75!3m3!1m2!1s0x3442abbbc8456491%3A0x76278787e4bfc51f!2z6IiK5oyv5Y2X6aSF5bqXIOaWsOWFieS4iei2iuS_oee-qUE45bqX!4v1795954886234",m:"新光A8店",d:"信義區・百貨商圈",f:"抹茶咖啡",x:290,y:170,u:"https://maps.app.goo.gl/EtTMPSDUAn7REmtY7"}];
 var flv=["全部"].concat(S.map(function(s){return s.f})),ff="全部",ss=0;
 function stores(){var fc=$("fchips");fc.innerHTML="";flv.forEach(function(f){var b=el("button","",f);b.type="button";b.setAttribute("aria-pressed",String(f===ff));b.onclick=function(){ff=f;var first=S.findIndex(function(s){return ff==="全部"||s.f===ff});if(first>=0)ss=first;stores()};fc.appendChild(b)});
-var l=$("shops");l.innerHTML="";var svg=$("svg");Array.prototype.slice.call(svg.querySelectorAll(".pin")).forEach(function(p){p.remove()});
+var l=$("shops");l.innerHTML="";
 S.forEach(function(s,i){if(ff!=="全部"&&s.f!==ff)return;var li=el("li"),b=el("button");b.type="button";b.setAttribute("aria-pressed",String(i===ss));
-b.innerHTML="<b></b><span></span><br><em class='tag'></em>";b.children[0].textContent=s.n;b.children[1].textContent=s.d;b.children[3].textContent="限定：「"+s.f+"」";b.onclick=function(){ss=i;stores()};li.appendChild(b);l.appendChild(li);
-var ns="http://www.w3.org/2000/svg",g=document.createElementNS(ns,"g");g.setAttribute("class","pin");g.setAttribute("role","button");g.setAttribute("tabindex","0");g.setAttribute("aria-label",s.n);g.setAttribute("aria-pressed",String(i===ss));
-var c=document.createElementNS(ns,"circle");c.setAttribute("cx",s.x);c.setAttribute("cy",s.y);c.setAttribute("r",11);var t=document.createElementNS(ns,"text");t.setAttribute("x",s.x+16);t.setAttribute("y",s.y+5);t.textContent=s.n;
-g.appendChild(c);g.appendChild(t);g.onclick=function(){ss=i;stores()};g.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();ss=i;stores()}};svg.appendChild(g)})}
+b.innerHTML="<b></b><span></span><br><em class='tag'></em>";b.children[0].textContent=s.n;b.children[1].textContent=s.d;b.children[3].textContent="限定：「"+s.f+"」";b.onclick=function(){ss=i;stores()};li.appendChild(b);
+var ml=el("a","map-link","在 Google 地圖開啟 ↗");ml.href=s.u;ml.target="_blank";ml.rel="noopener noreferrer";ml.setAttribute("aria-label","在 Google 地圖開啟"+s.n+"的位置");li.appendChild(ml);l.appendChild(li)});
+var cs=S[ss],g=$("gmap"),ph=$("gph");if(cs){$("mapcap").textContent="目前顯示："+cs.n+"｜限定口味："+cs.f;
+if(cs.e){ph.hidden=true;g.hidden=false;if(g.dataset.k!==cs.e){g.dataset.k=cs.e;g.src=cs.e}}
+else{g.hidden=true;ph.hidden=false;$("gname").textContent=cs.n;$("gbtn").href=cs.u}}}
 stores();sizes();pal();draw();
 </script>
 </body>
