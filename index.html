@@ -168,11 +168,14 @@ input[type=email],input[type=password],input[type=tel]{width:100%;font:inherit;c
 .lc.sp{background:var(--paper);color:var(--ink);font-size:1rem;border-width:3px}
 .lacq.shut .lc{visibility:hidden}.lacq.shut{background:#7d201c radial-gradient(circle,var(--goldb) 0 18%,transparent 19%)}
 .wl{display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid var(--line);padding:8px 0;word-break:break-word}
+.wl>span{flex:1}.wl .st{display:inline-block;font-style:normal;font-size:.78rem;border:1px solid var(--line);border-radius:999px;padding:0 10px;margin-right:6px}
+.wl .s1{border-color:var(--gold);color:var(--gold)}.wl .s2{background:var(--seal);border-color:var(--seal);color:#fff}
+.wl small{display:block;color:var(--muted)}
 </style>
 </head>
 <body>
 <header class="top" id="top">
-<a class="seal" href="#hero" aria-label="舊振南 首頁"><b>舊振南</b><small>HEYUE PASTRY</small></a>
+<a class="seal" href="#hero" aria-label="舊振南餅舖 首頁"><b>舊振南餅舖</b><small>HEYUE PASTRY</small></a>
 <div class="tools"><button class="userbtn" id="ub" type="button">登入／註冊</button><button class="menubtn" id="mb" type="button" aria-expanded="false" aria-controls="ov"><i></i><i></i><i></i>MENU</button></div>
 </header>
 <div class="overlay" id="ov" hidden role="dialog" aria-modal="true" aria-label="選單">
@@ -502,7 +505,7 @@ function submit(form,data,msg,ok){var btn=form.querySelector(".btn");btn.disable
 send("/api/requests",data).then(function(){$(msg).textContent=ok;form.reset();after()},function(e){if(!e.off){$(msg).textContent="送出失敗："+e.message;return}
 var l=st.get("hz_requests",[]);l.unshift(data);st.set("hz_requests",l);$(msg).textContent="示範模式：只存在這台裝置，店家還收不到。";if(data.type==="wish")wishes();form.reset();after()}).then(function(){btn.disabled=false})
 function after(){if(form.id==="ef"){$("em").value=EK[ek][1];box3()}}}
-function wishes(){var L=$("wlist");function show(l,off){L.innerHTML="";if(!l.length)L.appendChild(el("p","","還沒有公開的願望，來許第一個吧。"));l.forEach(function(w){var r=el("div","wl");r.appendChild(el("span","",w.flavor+"（"+w.base+"）— "+w.name));
+function wishes(){var L=$("wlist");function show(l,off){L.innerHTML="";if(!l.length)L.appendChild(el("p","","還沒有公開的願望，來許第一個吧。"));l.forEach(function(w){var r=el("div","wl");var t=el("span"),g=w.stage||"收集心意中";t.appendChild(el("em","st s"+["收集心意中","師傅評估中","限定試作"].indexOf(g),g));t.appendChild(document.createTextNode(w.flavor+"（"+w.base+"）— "+w.name));if(w.reply)t.appendChild(el("small","","師傅回覆："+w.reply));r.appendChild(t);
 if(!off){var b=el("button","btn ghost sm","我也想吃 "+w.votes);b.type="button";b.onclick=function(){send("/api/wishes/"+w.id+"/vote",{session:st.get("hz_voter",null)||(st.set("hz_voter",rnd(8)),st.get("hz_voter"))}).then(wishes,function(){})};r.appendChild(b)}else r.appendChild(el("small","note","僅本機"));L.appendChild(r)})}
 send("/api/wishes").then(function(l){show(l)},function(){show(st.get("hz_requests",[]).filter(function(x){return x.type==="wish"}),true)})}
 $("wf").onsubmit=function(e){e.preventDefault();submit(this,{type:"wish",name:$("wn").value,base:$("wb").value,flavor:$("wt").value,diet:$("wd").value},"wm","收到了！審核後會出現在願望牆。")};
