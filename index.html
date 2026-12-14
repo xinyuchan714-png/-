@@ -157,6 +157,17 @@ input[type=email],input[type=password],input[type=tel]{width:100%;font:inherit;c
 .tl li::after{left:0;top:1px;margin-left:0}
 .odl{grid-template-columns:5em 1fr}
 }
+.svc{grid-template-columns:repeat(4,1fr)}
+@media (max-width:900px){.svc{grid-template-columns:1fr 1fr}}@media (max-width:760px){.svc{grid-template-columns:1fr}}
+#wish select,#wish input[type=date],#wish input[type=number]{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:4px;padding:8px}
+#wish h3{font-family:var(--serif);letter-spacing:.12em;margin:0 0 8px}
+.lacq{background:#7d201c;border:3px solid var(--goldb);border-radius:14px;padding:16px;max-width:360px;margin:0 auto;box-shadow:0 14px 24px rgba(60,20,10,.3)}
+.lg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.lc{aspect-ratio:1;border:1px solid var(--goldb);border-radius:6px;background:#5e1613;color:var(--goldb);font:700 1.7rem var(--serif);display:grid;place-items:center;cursor:pointer;padding:0}
+.lc i{font-style:normal;width:80%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#f2dfb8,#cfa86f 75%);color:#a82f28}
+.lc.sp{background:var(--paper);color:var(--ink);font-size:1rem;border-width:3px}
+.lacq.shut .lc{visibility:hidden}.lacq.shut{background:#7d201c radial-gradient(circle,var(--goldb) 0 18%,transparent 19%)}
+.wl{display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid var(--line);padding:8px 0;word-break:break-word}
 </style>
 </head>
 <body>
@@ -170,6 +181,7 @@ input[type=email],input[type=password],input[type=tel]{width:100%;font:inherit;c
 <li><a href="#hero">首頁<small>HOME</small></a></li>
 <li><a href="#diy">DIY 禮盒<small>CUSTOM BOX</small></a></li>
 <li><a href="#gift">專屬心意<small>PERSONAL GIFT</small></a></li>
+<li><a href="#wish">心願工坊<small>WISH ATELIER</small></a></li>
 <li><a href="#stores">門市限定<small>LOCAL FLAVORS</small></a></li>
 <li><a href="#orders">我的訂單<small>MY ORDERS</small></a></li>
 </ul>
@@ -209,6 +221,7 @@ input[type=email],input[type=password],input[type=tel]{width:100%;font:inherit;c
 <a href="#diy"><div class="no">01</div><b>自選禮盒</b><span>這一格綠豆椪，那一格鳳梨酥，由您決定。</span></a>
 <a href="#gift"><div class="no">02</div><b>專屬心意</b><span>餅面印上祝福，掃 QR 看見您想說的話。</span></a>
 <a href="#stores"><div class="no">03</div><b>門市限定</b><span>每間門市，都有只在當地才有的口味。</span></a>
+<a href="#wish"><div class="no">04</div><b>心願工坊</b><span>許一個口味，或把求婚戒指藏進禮盒。</span></a>
 </div></div>
 </section>
 
@@ -245,6 +258,32 @@ input[type=email],input[type=password],input[type=tel]{width:100%;font:inherit;c
 </div></div>
 </div></div>
 </section>
+
+<section id="wish"><div class="wrap">
+<div class="head"><div class="en">WISH ATELIER</div><h2>心願工坊</h2><p>菜單上沒有的口味、只有一次的重要時刻，都可以跟師傅說。送出後由專人聯絡確認可行性與報價，此步驟不收費。</p></div>
+<div class="two" style="margin-bottom:26px">
+<form class="card" id="wf"><h3>口味許願池</h3>
+<div class="field"><label class="l" for="wb">餅體</label><select id="wb"><option>綠豆椪</option><option>鳳梨酥</option><option>蛋黃酥</option><option>龍眼酥</option><option>交給師傅決定</option></select></div>
+<div class="field"><label class="l" for="wt">想吃的口味</label><input type="text" id="wt" maxlength="30" required placeholder="例如：鐵觀音奶酥"></div>
+<div class="field"><label class="l" for="wd">飲食需求</label><select id="wd"><option>無特殊需求</option><option>蛋奶素</option><option>減糖</option><option>過敏需求（專人確認）</option></select></div>
+<div class="field"><label class="l" for="wn">暱稱</label><input type="text" id="wn" maxlength="12" required></div>
+<button class="btn">送出許願</button><p class="note" id="wm" role="status"></p></form>
+<div class="card"><h3>大家的願望</h3><p class="note">按「我也想吃」幫願望集氣，人氣高的口味優先試作。</p><div id="wlist"></div></div>
+</div>
+<div class="two">
+<form class="card" id="ef"><h3>儀式特製</h3>
+<div class="field"><div class="chips" id="ek" role="group" aria-label="場合"></div></div>
+<div class="field"><label class="l" for="em">餅面逐格刻字（最多 8 字）</label><input type="text" id="em" maxlength="8"></div>
+<div class="field"><label class="l" for="ed">使用日期（至少 14 天後）</label><input type="date" id="ed" required></div>
+<div class="field"><label class="l" for="en">姓名</label><input type="text" id="en" maxlength="30" required></div>
+<div class="field"><label class="l" for="ec">聯絡電話</label><input type="tel" id="ec" maxlength="20" required pattern="[0-9+\- ]{8,20}"></div>
+<div class="field"><label class="l" for="ex">其他布置想法</label><textarea id="ex" rows="2" maxlength="200"></textarea></div>
+<label><input type="checkbox" id="es" checked> 驚喜保密：只聯絡我本人，外包裝不註明內容</label>
+<p><button class="btn">送出特製需求</button></p><p class="note" id="emsg" role="status"></p></form>
+<div class="card"><div class="lacq shut" id="lacq"><div class="lg" id="lg"></div></div>
+<p style="text-align:center"><button class="btn ghost" id="lid" type="button">打開盒蓋</button></p>
+<p class="note">打開盒蓋後，點任一格可把<b id="sn"></b>移到那裡。戒指等貴重物品放在獨立盒格，不包進餅裡；建議到門市當面放入、封盒。</p></div>
+</div></div></section>
 
 <section class="band" id="stores"><div class="wrap">
 <div class="head"><div class="en">LOCAL FLAVORS</div><h2>門市限定口味</h2><p>每間門市都有只在當地才吃得到的口味。點選門市，地圖會切換到該店位置；也可以用右側連結在 Google 地圖 App 開啟。</p></div>
@@ -450,6 +489,25 @@ var cs=S[ss],g=$("gmap"),ph=$("gph");if(cs){$("mapcap").textContent="目前顯�
 if(cs.e){ph.hidden=true;g.hidden=false;if(g.dataset.k!==cs.e){g.dataset.k=cs.e;g.src=cs.e}}
 else{g.hidden=true;ph.hidden=false;$("gname").textContent=cs.n;$("gbtn").href=cs.u}}}
 stores();sizes();pal();draw();refresh();
+/* 心願工坊 */
+var EK=[["求婚","嫁給我好嗎","戒指"],["彌月","寶寶滿月囉","金飾"],["生日","生日快樂","卡片"],["其他","謝謝有你","信物"]],ek=0,spot=4;
+function box3(){var g=$("lg"),t=Array.from($("em").value),k=0;g.innerHTML="";for(var i=0;i<9;i++)(function(i){var b=el("button","lc"+(i===spot?" sp":""));b.type="button";if(i===spot)b.textContent=EK[ek][2];else b.appendChild(el("i","",t[k++]||"囍"));b.setAttribute("aria-label","第 "+(i+1)+" 格："+b.textContent);b.onclick=function(){spot=i;box3()};g.appendChild(b)})(i);$("sn").textContent=EK[ek][2]}
+function kinds(){$("ek").innerHTML="";EK.forEach(function(x,i){var b=el("button","",x[0]);b.type="button";b.setAttribute("aria-pressed",String(i===ek));b.onclick=function(){ek=i;$("em").value=x[1];kinds();box3()};$("ek").appendChild(b)})}
+$("em").value=EK[0][1];$("em").oninput=box3;kinds();box3();
+$("lid").onclick=function(){var shut=$("lacq").classList.toggle("shut");this.textContent=shut?"打開盒蓋":"蓋上盒蓋"};
+$("ed").min=new Date(Date.now()+14*864e5).toISOString().slice(0,10);
+/* 先送後端；沒有後端時存在本機 */
+function send(path,body){return fetch(API_BASE+path,{method:body?"POST":"GET",body:body?JSON.stringify(body):undefined}).then(function(r){if(r.status===404||r.status===405||r.status===501)throw{off:1};return r.json().then(function(j){if(!r.ok)throw new Error(j.error);return j})},function(){throw{off:1}})}
+function submit(form,data,msg,ok){var btn=form.querySelector(".btn");btn.disabled=true;
+send("/api/requests",data).then(function(){$(msg).textContent=ok;form.reset();after()},function(e){if(!e.off){$(msg).textContent="送出失敗："+e.message;return}
+var l=st.get("hz_requests",[]);l.unshift(data);st.set("hz_requests",l);$(msg).textContent="示範模式：只存在這台裝置，店家還收不到。";if(data.type==="wish")wishes();form.reset();after()}).then(function(){btn.disabled=false})
+function after(){if(form.id==="ef"){$("em").value=EK[ek][1];box3()}}}
+function wishes(){var L=$("wlist");function show(l,off){L.innerHTML="";if(!l.length)L.appendChild(el("p","","還沒有公開的願望，來許第一個吧。"));l.forEach(function(w){var r=el("div","wl");r.appendChild(el("span","",w.flavor+"（"+w.base+"）— "+w.name));
+if(!off){var b=el("button","btn ghost sm","我也想吃 "+w.votes);b.type="button";b.onclick=function(){send("/api/wishes/"+w.id+"/vote",{session:st.get("hz_voter",null)||(st.set("hz_voter",rnd(8)),st.get("hz_voter"))}).then(wishes,function(){})};r.appendChild(b)}else r.appendChild(el("small","note","僅本機"));L.appendChild(r)})}
+send("/api/wishes").then(function(l){show(l)},function(){show(st.get("hz_requests",[]).filter(function(x){return x.type==="wish"}),true)})}
+$("wf").onsubmit=function(e){e.preventDefault();submit(this,{type:"wish",name:$("wn").value,base:$("wb").value,flavor:$("wt").value,diet:$("wd").value},"wm","收到了！審核後會出現在願望牆。")};
+$("ef").onsubmit=function(e){e.preventDefault();submit(this,{type:"event",occasion:EK[ek][0],text:$("em").value,item:EK[ek][2],cell:spot+1,date:$("ed").value,name:$("en").value,phone:$("ec").value,note:$("ex").value,secret:$("es").checked},"emsg","需求已送出，專人會與您聯絡。")};
+wishes();
 </script>
 </body>
 </html>

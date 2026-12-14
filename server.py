@@ -45,6 +45,8 @@ CREATE TABLE IF NOT EXISTS gifts(id INTEGER PRIMARY KEY, code TEXT UNIQUE, order
 CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY, type TEXT, path TEXT, target TEXT, gift_code TEXT, session TEXT, ts TEXT);
 CREATE TABLE IF NOT EXISTS replies(id INTEGER PRIMARY KEY, gift_code TEXT, name TEXT, message TEXT, return_gift INTEGER, ts TEXT);
 CREATE TABLE IF NOT EXISTS mail_log(id INTEGER PRIMARY KEY, order_id INTEGER, to_email TEXT, subject TEXT, body TEXT, ok INTEGER, error TEXT, ts TEXT);
+CREATE TABLE IF NOT EXISTS requests(id INTEGER PRIMARY KEY, type TEXT, data TEXT, public INTEGER DEFAULT 0, done INTEGER DEFAULT 0, ts TEXT);
+CREATE TABLE IF NOT EXISTS wish_votes(wish_id INTEGER, session TEXT, UNIQUE(wish_id, session));
 CREATE INDEX IF NOT EXISTS ix_ev ON events(type, ts);
 CREATE INDEX IF NOT EXISTS ix_ev_gift ON events(gift_code);
 """
@@ -212,6 +214,25 @@ d.items.forEach(function(n,i){var c=el("div","bc",(i+1)+". "+n);c.style.borderLe
 r.appendChild(el("h3","","處理紀錄"));var ul=el("ul","tl");d.timeline.forEach(function(t){ul.appendChild(el("li","",t.ts.slice(0,16)+"　"+t.text))});r.appendChild(ul)}
 </script></body></html>"""
 
+# ---------- 心願工坊 ----------
+FIELDS = {"wish": ("name", "base", "flavor", "diet"), "event": ("occasion", "text", "item", "cell", "date", "name", "phone", "note", "secret")}
+def create_request(c, d):
+    t = d.get("type")
+    if t not in FIELDS: raise ValueError("type 不正確")
+    x = {k: clean(d.get(k), 200 if k == "note" else 30) for k in FIELDS[t]}
+    if not x["name"]: raise ValueError("請填寫名稱")
+    if t == "wish" and not x["flavor"]: raise ValueError("請填寫口味")
+    if t == "event":
+        if not re.fullmatch(r"[0-9+\-\s]{8,20}", x["phone"]): raise ValueError("請填寫正確電話")
+        if x["date"] < (datetime.now() + timedelta(days=13)).strftime("%Y-%m-%d"): raise ValueError("日期需至少 14 天後")
+    c.execute("INSERT INTO requests(type,data,ts) VALUES(?,?,?)", (t, json.dumps(x, ensure_ascii=False), now()))
+
+def public_wishes(c):
+    out = []
+    for r in rows(c, "SELECT r.id,r.data,(SELECT COUNT(*) FROM wish_votes v WHERE v.wish_id=r.id) votes FROM requests r WHERE type='wish' AND public=1 ORDER BY votes DESC, id DESC LIMIT 20"):
+        d = json.loads(r["data"]); out.append({"id": r["id"], "votes": r["votes"], "name": d["name"], "base": d["base"], "flavor": d["flavor"]})
+    return out
+
 # ---------- HTTP ----------
 class H(BaseHTTPRequestHandler):
     server_version = "Heyue/1.0"
@@ -252,6 +273,22 @@ class H(BaseHTTPRequestHandler):
                 if p == "/tracker.js": return self.file("tracker.js", "application/javascript; charset=utf-8", True)
                 g = re.fullmatch(r"/g/([A-Za-z0-9]{6,16})", p)
                 if g: return self.gift_page(g.group(1))
+            if m == "GET" and p == "/api/wishes":
+                c = db()
+                try: return self.out(200, public_wishes(c), cors=True)
+                finally: c.close()
+            v = re.fullmatch(r"/api/wishes/(\d+)/vote", p)
+            if m == "POST" and (v or p == "/api/requests"):
+                ip = self.headers.get("X-Forwarded-For", "").split(",")[-1].strip() or self.client_address[0]
+                if not rate_ok("wish:" + ip, 30 if v else 8): return self.out(429, {"error": "送出次數過多，請稍後再試"}, cors=True)
+                d = self.body(); c = db()
+                try:
+                    with c:
+                        if not v: create_request(c, d)
+                        elif one(c, "SELECT 1 x FROM requests WHERE id=? AND public=1", (v.group(1),)):
+                            c.execute("INSERT OR IGNORE INTO wish_votes VALUES(?,?)", (v.group(1), clean(d.get("session"), 40)))
+                finally: c.close()
+                return self.out(201, {"ok": True}, cors=True)
             if p.startswith("/api/admin/"):
                 if not self.is_admin(): return self.out(401, {"error": "unauthorized"})
                 return self.admin(m, p, q)
@@ -299,7 +336,13 @@ class H(BaseHTTPRequestHandler):
     def admin(self, m, p, q):
         c = db()
         try:
+            rq = re.fullmatch(r"/api/admin/requests/(\d+)", p)
+            if m == "PATCH" and rq:
+                d = self.body()
+                with c: c.execute("UPDATE requests SET public=CASE WHEN type='wish' THEN ? ELSE 0 END, done=? WHERE id=?", (int(bool(d.get("public"))), int(bool(d.get("done"))), rq.group(1)))
+                return self.out(200, {"ok": True})
             if m == "GET":
+                if p == "/api/admin/requests": return self.out(200, rows(c, "SELECT * FROM requests ORDER BY id DESC LIMIT 200"))
                 if p == "/api/admin/summary": return self.out(200, summary(c))
                 if p == "/api/admin/orders":
                     st = q.get("status", [""])[0]

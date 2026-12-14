@@ -55,7 +55,7 @@ function toast(t){var m=$("msg");m.textContent=t;m.style.display="block";setTime
 function money(n){return "NT$ "+Number(n).toLocaleString()}
 function pct(a,b){return b?Math.round(a/b*100)+"%":"0%"}
 function opts(list,v){return list.map(function(x){return '<option'+(x===v?" selected":"")+'>'+esc(x)+'</option>'}).join("")}
-var TABS=[["sum","總覽"],["ord","訂購狀況"],["shp","物流"],["gft","祝福與 QR"],["rep","回禮"],["mail","信件紀錄"]];
+var TABS=[["sum","總覽"],["ord","訂購狀況"],["shp","物流"],["gft","祝福與 QR"],["rep","回禮"],["mail","信件紀錄"],["req","心願工坊"]];
 $("tabs").innerHTML=TABS.map(function(t){return '<button type="button" role="tab" data-t="'+t[0]+'">'+t[1]+'</button>'}).join("");
 $("tabs").onclick=function(e){if(e.target.dataset.t){cur=e.target.dataset.t;load()}};
 var COL={"綠豆椪":"#a4bf78","鳳梨酥":"#e0a93a","蛋黃酥":"#c9822e","抹茶咖啡":"#4f7f58","養生龍眼":"#8a5a35"};
@@ -94,6 +94,10 @@ return table(["時間","收件人","主旨","結果","內容"],r.map(function(x)
 rep:function(){return api("/api/admin/replies").then(function(r){
 return table(["時間","祝福代碼","回覆人","回覆內容","想回送禮物"],r.map(function(x){
 return '<tr><td>'+esc(x.ts.slice(5,16))+'</td><td>'+esc(x.gift_code)+'</td><td>'+esc(x.name)+'</td><td>'+esc(x.message)+'</td><td>'+(x.return_gift?"是":"否")+'</td></tr>'}))})}};
+R.req=function(){return api("/api/admin/requests").then(function(r){var N={name:"名稱",base:"餅體",flavor:"口味",diet:"飲食需求",occasion:"場合",text:"刻字",item:"放入物",cell:"第幾格",date:"日期",phone:"電話",note:"備註",secret:"保密"};
+return table(["時間","類型","內容","公開到願望牆","已處理"],r.map(function(x){var d=JSON.parse(x.data);function ck(k){return '<input type="checkbox" data-r="'+x.id+'" data-k="'+k+'"'+(x[k]?' checked':'')+'>'}
+return '<tr id="r'+x.id+'"><td>'+esc(x.ts.slice(5,16))+'</td><td>'+(x.type==="wish"?"口味許願":"儀式特製")+'</td><td>'+Object.keys(d).map(function(k){return N[k]+"："+esc(k==="secret"?(d[k]?"是（只聯絡本人）":"否"):d[k])}).join("<br>")+'</td><td>'+(x.type==="wish"?ck("public"):"—")+'</td><td>'+ck("done")+'</td></tr>'}))})};
+$("view").addEventListener("change",function(e){var id=e.target.dataset.r;if(!id)return;var b={};document.querySelectorAll('#r'+id+' input').forEach(function(i){b[i.dataset.k]=i.checked});api("/api/admin/requests/"+id,{method:"PATCH",body:JSON.stringify(b)}).then(function(){toast("已儲存")})});
 function load(){Array.prototype.forEach.call($("tabs").children,function(b){b.setAttribute("aria-selected",String(b.dataset.t===cur))});
 if(!T){$("login").hidden=false;return}
 R[cur]().then(function(h){$("view").innerHTML=h}).catch(function(e){if(e.message!=="auth")$("view").innerHTML='<p>讀取失敗：'+esc(e.message)+'</p>'})}
